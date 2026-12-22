@@ -52,7 +52,7 @@ export function runEmaBacktest(candles, options = {}) {
       quantity = budget / price
       entryPrice = price
       entryTime = time
-      cash -= budget
+      cash -= budget * (1 + feeRate)
     }
     const equity = cash + quantity * price
     peak = Math.max(peak, equity)
