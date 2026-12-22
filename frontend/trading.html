@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trading Terminal · Market Agents</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#090e18;--panel:#101927;--panel2:#0c1420;--line:#202e40;--text:#e7edf5;--muted:#8292a8;--green:#18c784;--red:#f05b6b;--blue:#4e9eff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,system-ui,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--line);background:#172438;border-radius:7px;padding:9px 12px}button:hover{border-color:#52749b}
+.top{height:58px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:var(--panel)}
+.brand{font-weight:750;font-size:17px}.brand span{color:var(--blue)}.top a{color:#9fc8ff;text-decoration:none;margin-left:18px}
+.layout{height:calc(100vh - 58px);min-height:620px;display:grid;grid-template-columns: minmax(0,1fr) 300px}
+.main{min-width:0;display:flex;flex-direction:column}.toolbar{height:54px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);overflow:auto}
+.pair{font-size:16px;font-weight:700;white-space:nowrap}.price{font-size:17px;font-weight:700}.positive{color:var(--green)}.negative{color:var(--red)}.muted{color:var(--muted)}
+.timeframes{display:flex;gap:4px;margin-left:12px}.timeframes button{padding:7px 9px;background:transparent}.timeframes button.active{background:#203650;color:#b9dcff}
+#chart{height: min(65vh,620px);min-height:320px;width:100%}.chart-meta{padding:10px 15px;border-top:1px solid var(--line);display:flex;gap:18px;color:var(--muted);font-size:12px}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 14px;overflow:auto}.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px}.card h3{margin:0 0 12px;font-size:13px}.watch-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}.watch-row:last-child{border:0}.watch-row.selected{color:#9fc8ff}
+.side{border-left:1px solid var(--line);background:var(--panel2);padding:14px;overflow:auto}.side h2{font-size:15px;margin:2px 0 14px}.tabs{display:flex;gap:6px;margin-bottom:14px}.tabs button{flex:1;padding:8px 4px;font-size:12px}.tabs .active{background:#203650;border-color:#3a628a}
+label{display:block;color:var(--muted);font-size:12px;margin:12px 0 6px}input,select{width:100%;padding:10px;background:#0a111c;border:1px solid var(--line);border-radius:7px;outline:none}input:focus,select:focus{border-color:var(--blue)}
+.trade-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}.buy{background:#0d6849;border-color:#16875f}.sell{background:#7b2936;border-color:#a83b4b}
+.stat{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.stat strong{font-variant-numeric:tabular-nums}.history{font-size:12px;color:var(--muted);max-height:190px;overflow:auto}.history div{padding:8px 0;border-bottom:1px solid var(--line)}
+.notice{font-size:11px;line-height:1.5;color:var(--muted);margin-top:13px}.status{font-size:11px;color:var(--muted);margin-left:auto;white-space:nowrap}
+@media(max-width:850px){.layout{height:auto;min-height:calc(100vh - 58px);grid-template-columns:1fr}.side{border-left:0;border-top:1px solid var(--line)}#chart{height:55vh}.lower{grid-template-columns:1fr}.toolbar{flex-wrap:wrap;height:auto}.status{margin-left:0}}
+</style></head>
+<body>
+<header class="top"><div class="brand">MARKET <span>AGENTS</span> <small class="muted">/ Trading</small></div><nav><a href="/">← Dashboard de agentes</a></nav></header>
+<div class="layout"><main class="main">
+<div class="toolbar"><div class="pair" id="pair">BTC/USDT</div><div class="price" id="lastPrice">Conectando…</div><div id="change" class="muted">—</div>
+<div class="timeframes"><button data-interval="1m">1m</button><button data-interval="5m" class="active">5m</button><button data-interval="15m">15m</button><button data-interval="1h">1h</button><button data-interval="4h">4h</button><button data-interval="1d">1D</button></div><div class="status" id="connection">● conectando dados</div></div>
+<div id="chart"></div><div class="chart-meta"><span>Fonte: Binance Spot</span><span>EMA 20</span><span>Operações apenas simuladas</span></div>
+<div class="lower"><section class="card"><h3>Lista de acompanhamento</h3><div id="watchlist"></div></section><section class="card"><h3>Resumo do mercado</h3><div class="stat"><span>Máxima 24h</span><strong id="high">—</strong></div><div class="stat"><span>Mínima 24h</span><strong id="low">—</strong></div><div class="stat"><span>Volume 24h</span><strong id="volume">—</strong></div><div class="stat"><span>Variação 24h</span><strong id="dailyChange">—</strong></div></section></div>
+</main><aside class="side"><h2>Conta de simulação</h2><div class="stat"><span>Saldo USDT</span><strong id="balance">10,000.00</strong></div><div class="stat"><span>Patrimônio estimado</span><strong id="equity">10,000.00</strong></div>
+<h2 style="margin-top:22px">Nova ordem</h2><div class="tabs"><button id="marketTab" class="active">Mercado</button><button id="limitTab" disabled title="Ordens limitadas serão adicionadas em uma próxima etapa">Limitada · em breve</button></div>
+<label for="quantity">Quantidade em USDT</label><input id="quantity" type="number" min="5" step="5" value="100">
+<label for="stopLoss">Stop loss (preço, opcional)</label><input id="stopLoss" type="number" min="0" step="0.01" placeholder="Ex.: 64000">
+<label for="takeProfit">Take profit (preço, opcional)</label><input id="takeProfit" type="number" min="0" step="0.01" placeholder="Ex.: 70000">
+<div class="trade-buttons"><button class="buy" id="buy">Comprar</button><button class="sell" id="sell">Vender</button></div>
+<p class="notice">Simulador educativo. Nenhuma ordem é enviada à Binance e nenhum dinheiro real é movimentado. As compras e vendas usam o último preço recebido e são armazenadas neste navegador.</p>
+<section style="margin-top:24px"><h2>Posição atual</h2><div class="stat"><span>Ativo</span><strong id="positionAsset">Nenhuma</strong></div><div class="stat"><span>Quantidade</span><strong id="positionQty">0</strong></div><div class="stat"><span>Preço médio</span><strong id="avgPrice">—</strong></div><div class="stat"><span>Resultado não realizado</span><strong id="unrealized">—</strong></div></section>
+<section style="margin-top:24px"><h2>Histórico de operações</h2><div class="history" id="history">Nenhuma operação ainda.</div><button id="reset" style="margin-top:10px;width:100%">Reiniciar simulação</button></section>
+</aside></div>
+<script>
+const $=id=>document.getElementById(id), fmt=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+let symbol='BTCUSDT',interval='5m',price=0,day={};
+const symbols=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT'];
+const names={BTCUSDT:'BTC/USDT',ETHUSDT:'ETH/USDT',SOLUSDT:'SOL/USDT',BNBUSDT:'BNB/USDT',XRPUSDT:'XRP/USDT'};
+let account=JSON.parse(localStorage.getItem('ma-paper-account')||'null')||{cash:10000,qty:{},cost:{},history:[]};
+const chart=LightweightCharts.createChart($('chart'),{layout:{background:{color:'#090e18'},textColor:'#9aa9bc'},grid:{vertLines:{color:'#142131'},horzLines:{color:'#142131'}},rightPriceScale:{borderColor:'#26374a'},timeScale:{borderColor:'#26374a',timeVisible:true,secondsVisible:false},crosshair:{mode:1}});
+const candles=chart.addCandlestickSeries({upColor:'#18c784',downColor:'#f05b6b',borderUpColor:'#18c784',borderDownColor:'#f05b6b',wickUpColor:'#18c784',wickDownColor:'#f05b6b'});
+const ema=chart.addLineSeries({color:'#eabf55',lineWidth:2,priceLineVisible:false,lastValueVisible:false});
+const vol=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',scaleMargins:{top:.82,bottom:0}});
+const resize=()=>chart.applyOptions({width:$('chart').clientWidth,height:$('chart').clientHeight});new ResizeObserver(resize).observe($('chart'));
+function emaValues(data,p=20){let k=2/(p+1),v=data[0]?.close||0;return data.map((d,i)=>{v=i?d.close*k+v*(1-k):d.close;return {time:d.time,value:v}})}
+function save(){localStorage.setItem('ma-paper-account',JSON.stringify(account));renderAccount()}
+function renderAccount(){let q=account.qty[symbol]||0,c=account.cost[symbol]||0,avg=q?c/q:0;$('balance').textContent=fmt(account.cash);$('equity').textContent=fmt(account.cash+q*price);$('positionAsset').textContent=q?names[symbol]:'Nenhuma';$('positionQty').textContent=q.toFixed(6);$('avgPrice').textContent=q?fmt(avg):'—';let pnl=q?(price-avg)*q:0;$('unrealized').textContent=q?fmt(pnl)+' USDT':'—';$('unrealized').className=pnl>=0?'positive':'negative';$('history').innerHTML=account.history.slice(0,20).map(t=>'<div><b class="'+(t.side==='BUY'?'positive':'negative')+'">'+t.side+'</b> '+t.asset+' · '+t.qty.toFixed(6)+' @ '+fmt(t.price)+'<br>'+new Date(t.time).toLocaleString('pt-BR')+'</div>').join('')||'Nenhuma operação ainda.'}
+function renderWatch(){ $('watchlist').innerHTML=symbols.map(s=>'<div class="watch-row '+(s===symbol?'selected':'')+'" data-symbol="'+s+'"><b>'+names[s]+'</b><span id="w-'+s+'">carregando…</span></div>').join('')}
+$('watchlist').addEventListener('click',e=>{let row=e.target.closest('[data-symbol]');if(row)selectSymbol(row.dataset.symbol)});
+async function selectSymbol(s){symbol=s;$('pair').textContent=names[s];renderWatch();renderAccount();await loadCandles();connectSocket();loadTicker()}
+async function loadCandles(){try{let r=await fetch('https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval='+interval+'&limit=300');if(!r.ok)throw Error('HTTP '+r.status);let rows=await r.json(),cs=rows.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4]})),vs=rows.map(k=>({time:k[0]/1000,value:+k[5],color:+k[4]>=+k[1]?'#145b49':'#71323b'}));candles.setData(cs);vol.setData(vs);ema.setData(emaValues(cs));chart.timeScale().fitContent();if(cs.length)updatePrice(cs[cs.length-1].close)}catch(e){$('connection').textContent='● erro ao carregar candles';console.error(e)}}
+let socket;function connectSocket(){if(socket)socket.close();socket=new WebSocket('wss://stream.binance.com:9443/ws/'+symbol.toLowerCase()+'@kline_'+interval);socket.onopen=()=>$('connection').textContent='● ao vivo';socket.onclose=()=>$('connection').textContent='● reconectando';socket.onerror=()=>$('connection').textContent='● conexão instável';socket.onmessage=e=>{let k=JSON.parse(e.data).k,c={time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c};candles.update(c);updatePrice(c.close);if(k.x)loadCandles()} }
+function updatePrice(p){price=p;$('lastPrice').textContent=fmt(p);$('lastPrice').className='price';renderAccount()}
+async function loadTicker(){try{let r=await fetch('https://api.binance.com/api/v3/ticker/24hr?symbol='+symbol),d=await r.json();day=d;$('change').textContent=Number(d.priceChangePercent).toFixed(2)+'%';$('change').className=Number(d.priceChangePercent)>=0?'positive':'negative';$('high').textContent=fmt(d.highPrice);$('low').textContent=fmt(d.lowPrice);$('volume').textContent=Number(d.volume).toLocaleString('en-US',{maximumFractionDigits:0});$('dailyChange').textContent=Number(d.priceChangePercent).toFixed(2)+'%';$('w-'+symbol).textContent=fmt(d.lastPrice)}catch(e){}}
+async function loadAllWatch(){for(const s of symbols){try{let d=await(await fetch('https://api.binance.com/api/v3/ticker/price?symbol='+s)).json();let el=$('w-'+s);if(el)el.textContent=fmt(d.price)}catch(e){}}}
+function trade(side){let amount=Number($('quantity').value);if(!price||!Number.isFinite(amount)||amount<5)return alert('Informe um valor mínimo de 5 USDT.');let q=amount/price,held=account.qty[symbol]||0,cost=account.cost[symbol]||0;if(side==='BUY'){if(amount>account.cash)return alert('Saldo virtual insuficiente.');account.cash-=amount;account.qty[symbol]=held+q;account.cost[symbol]=cost+amount}else{if(q>held)return alert('Quantidade maior que sua posição disponível.');account.cash+=q*price;account.qty[symbol]=held-q;account.cost[symbol]=held?cost*(held-q)/held:0}account.history.unshift({side,asset:names[symbol],qty:q,price,time:Date.now(),stopLoss:Number($('stopLoss').value)||null,takeProfit:Number($('takeProfit').value)||null});save()}
+$('buy').onclick=()=>trade('BUY');$('sell').onclick=()=>trade('SELL');$('reset').onclick=()=>{if(confirm('Apagar o histórico e reiniciar o saldo virtual?')){account={cash:10000,qty:{},cost:{},history:[]};save()}};
+document.querySelectorAll('[data-interval]').forEach(b=>b.onclick=()=>{interval=b.dataset.interval;document.querySelectorAll('[data-interval]').forEach(x=>x.classList.toggle('active',x===b));loadCandles();connectSocket()});
+renderWatch();renderAccount();selectSymbol(symbol);loadAllWatch();setInterval(loadAllWatch,15000);
+</script></body></html>
