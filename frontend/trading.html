@@ -104,5 +104,6 @@ $('runBacktest').onclick=async()=>{
   }catch(error){$('btStatus').textContent='Erro: '+error.message}
   finally{button.disabled=false}
 };
-\nrenderWatch();renderAccount();selectSymbol(symbol);loadAllWatch();setInterval(loadAllWatch,15000);
+
+renderWatch();renderAccount();selectSymbol(symbol);loadAllWatch();setInterval(loadAllWatch,15000);
 </script></body></html>
