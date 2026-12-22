@@ -6,7 +6,8 @@
     "start": "node server/server.js",
     "test:agents": "node test_agents.js",
     "test:backtests": "node test_backtests.js",
-    "test:github-agent": "node test_github_agent.js"
+    "test:github-agent": "node test_github_agent.js",
+    "test:strategy-backtest": "node --test server/agents/strategy-backtest/index.test.js"
   },
   "dependencies": {
     "axios": "^1.7.2",
