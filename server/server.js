@@ -15,6 +15,7 @@ import { analyzeCommunityContext } from './agents/community/index.js'
 import { listJobs, saveJob } from './database/store.js'
 import authRoutes from './auth/routes.js'
 import { authMiddleware } from './auth/middleware.js'
+import { runEmaBacktest } from './agents/strategy-backtest/index.js'
 
 dotenv.config()
 
@@ -138,6 +139,24 @@ app.get('/test-cmc', async (req, res) => {
   }catch(err){
     console.warn('CMC proxy error', err?.response?.status, err?.message)
     return res.status(502).json({ error: 'CMC proxy error', details: err?.message })
+  }
+})
+
+// Public technical backtest endpoint. It uses public Binance market candles only.
+app.post('/api/backtest', async (req, res) => {
+  const { symbol = 'BTCUSDT', interval = '1h', fastPeriod = 9, slowPeriod = 21, initialCapital = 10000, feeBps = 10, stopLossPct = 0, takeProfitPct = 0 } = req.body || {}
+  const allowedIntervals = new Set(['1m','5m','15m','1h','4h','1d'])
+  if (!/^[A-Z0-9]{5,20}$/.test(symbol) || !allowedIntervals.has(interval)) return res.status(400).json({ error: 'Invalid symbol or interval' })
+  if (![fastPeriod, slowPeriod].every(Number.isInteger) || fastPeriod < 2 || slowPeriod <= fastPeriod || slowPeriod > 200) return res.status(400).json({ error: 'EMA periods must satisfy 2 <= fast < slow <= 200' })
+  if (!Number.isFinite(initialCapital) || initialCapital < 10 || initialCapital > 10000000 || !Number.isFinite(feeBps) || feeBps < 0 || feeBps > 100) return res.status(400).json({ error: 'Invalid capital or fee' })
+  if (![stopLossPct, takeProfitPct].every(v => Number.isFinite(v) && v >= 0 && v <= 0.9)) return res.status(400).json({ error: 'Invalid stop-loss or take-profit' })
+  try {
+    const response = await axios.get('https://api.binance.com/api/v3/klines', { params: { symbol, interval, limit: 1000 }, timeout: 12000 })
+    const candles = response.data.map(k => ({ time: Math.floor(k[0] / 1000), open: Number(k[1]), high: Number(k[2]), low: Number(k[3]), close: Number(k[4]), volume: Number(k[5]) }))
+    const result = runEmaBacktest(candles, { fastPeriod, slowPeriod, initialCapital, feeBps, stopLossPct, takeProfitPct })
+    res.json({ symbol, interval, candleCount: candles.length, result })
+  } catch (error) {
+    res.status(502).json({ error: error.message || 'Unable to run backtest with Binance data' })
   }
 })
 
