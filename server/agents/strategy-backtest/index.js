@@ -60,7 +60,14 @@ export function runEmaBacktest(candles, options = {}) {
     maxDrawdown = Math.max(maxDrawdown, drawdown)
     equityCurve.push({ time, equity: Number(equity.toFixed(8)) })
   })
-  if (quantity) closePosition(closes.at(-1), candles.at(-1).time ?? candles.length - 1, 'end-of-data')
+  if (quantity) {
+    closePosition(closes.at(-1), candles.at(-1).time ?? candles.length - 1, 'end-of-data')
+    // Reflect the forced end-of-data exit (including its fee) in the final chart point.
+    const lastPoint = equityCurve.at(-1)
+    lastPoint.equity = Number(cash.toFixed(8))
+    peak = Math.max(peak, cash)
+    maxDrawdown = Math.max(maxDrawdown, peak ? (peak - cash) / peak : 0)
+  }
   const finalEquity = cash
   const wins = trades.filter(t => t.pnl > 0)
   const losses = trades.filter(t => t.pnl < 0)
